@@ -55,6 +55,12 @@ paths:
                 $ref: '#/components/schemas/LoanResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: Pinjaman lain untuk NIM yang sama sedang diproses lebih dari 3 detik; boleh dicoba lagi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
         '422':
           description: |
             Input tidak valid atau melanggar aturan bisnis. Tidak ada data tersimpan.

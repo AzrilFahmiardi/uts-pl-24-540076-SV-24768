@@ -59,7 +59,7 @@ riwayat yang sudah dikembalikan boleh berulang, sedangkan baris aktif tidak bole
 
 | Aturan | Alasan tidak di database |
 |---|---|
-| Maksimal 3 pinjaman aktif per NIM (AC1) | butuh menghitung baris lain; tidak bisa dengan constraint biasa |
+| Maksimal 3 pinjaman aktif per NIM (AC1) | butuh menghitung baris lain; tidak bisa dengan constraint biasa. Permintaan bersamaan dibuat bergiliran dengan kunci per NIM (`Cache::lock`, disimpan di tabel `cache_locks`) |
 | Tidak melebihi stok tersedia (AC2) | butuh `SUM` baris lain dan kolom tabel `equipment` |
 | `rusak berat` tidak bisa dipinjam (AC3) | bergantung pada tabel lain, dan hanya berlaku saat meminjam |
 | Tidak bisa dikembalikan dua kali (AC5) | aturan perubahan keadaan, bukan bentuk data |
