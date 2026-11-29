@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class LoanController extends Controller
 {
+    private const MAX_ACTIVE_LOANS_PER_NIM = 3;
+
     public function index()
     {
         return LoanResource::collection(
@@ -48,6 +50,13 @@ class LoanController extends Controller
 
     private function ensureBorrowable(Equipment $equipment, array $data): void
     {
+        // Yang dihitung baris pinjaman aktif, bukan jumlah unitnya.
+        $activeLoans = Loan::active()->where('borrower_nim', $data['borrower_nim'])->count();
+
+        if ($activeLoans >= self::MAX_ACTIVE_LOANS_PER_NIM) {
+            $this->reject('borrower_nim', 'NIM ini sudah memiliki '.self::MAX_ACTIVE_LOANS_PER_NIM.' pinjaman aktif.');
+        }
+
         if ($equipment->condition === 'rusak berat') {
             $this->reject('equipment_id', 'Alat rusak berat tidak bisa dipinjam.');
         }
