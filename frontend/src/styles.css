@@ -12,6 +12,7 @@ button.ghost { background: #e5e7eb; color: #111827; }
 button.danger { background: #dc2626; }
 button:disabled { opacity: .6; }
 .actions { display: flex; gap: 8px; align-items: end; }
+nav.actions { align-items: center; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
 .error { color: #dc2626; }
