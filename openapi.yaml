@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Inventaris Alat Lab - Peminjaman Alat
+  version: 1.0.0
+  description: Kontrak endpoint fitur peminjaman. Aturan bisnisnya ada di PRD.md (AC1 sampai AC6).
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: http://localhost:8080/api
+    description: Lewat frontend (Nginx) pada Docker Compose
+security:
+  - bearerAuth: []
+tags:
+  - name: Peminjaman
+  - name: Alat
+
+paths:
+  /loans:
+    get:
+      tags: [Peminjaman]
+      operationId: listLoans
+      summary: Daftar pinjaman, terbaru lebih dulu
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Peminjaman]
+      operationId: createLoan
+      summary: Catat pinjaman baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanRequest'
+      responses:
+        '201':
+          description: Pinjaman tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          description: |
+            Input tidak valid atau melanggar aturan bisnis. Tidak ada data tersimpan.
+            - `borrower_nim`: NIM sudah punya 3 pinjaman aktif (AC1)
+            - `quantity`: melebihi stok tersedia (AC2)
+            - `equipment_id`: alat rusak berat (AC3), atau NIM masih meminjam alat ini (AC4)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: NIM ini sudah memiliki 3 pinjaman aktif.
+                errors:
+                  borrower_nim: [NIM ini sudah memiliki 3 pinjaman aktif.]
+
+  /loans/{loan}/return:
+    patch:
+      tags: [Peminjaman]
+      operationId: returnLoan
+      summary: Kembalikan seluruh unit pada satu pinjaman
+      parameters:
+        - name: loan
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pinjaman ditandai kembali
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: Pinjaman tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '409':
+          description: Pinjaman sudah dikembalikan sebelumnya (AC5)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+
+  /equipment/{equipment}:
+    delete:
+      tags: [Alat]
+      operationId: deleteEquipment
+      summary: Hapus alat (endpoint lama, bertambah response 409)
+      parameters:
+        - name: equipment
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Alat terhapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: Alat tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '409':
+          description: Alat punya riwayat pinjaman sehingga tidak bisa dihapus (AC6)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token Sanctum dari POST /login
+  responses:
+    Unauthenticated:
+      description: Token tidak ada atau tidak berlaku
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+  schemas:
+    LoanRequest:
+      type: object
+      required: [equipment_id, borrower_nim, borrower_name, quantity]
+      properties:
+        equipment_id:
+          type: integer
+          example: 1
+        borrower_nim:
+          type: string
+          maxLength: 30
+          example: 24/540076/SV/24768
+        borrower_name:
+          type: string
+          maxLength: 255
+          example: Budi Santoso
+        quantity:
+          type: integer
+          minimum: 1
+          example: 1
+    Loan:
+      type: object
+      required: [id, equipment, borrower_nim, borrower_name, quantity, borrowed_at, returned_at, recorded_by]
+      properties:
+        id:
+          type: integer
+        equipment:
+          type: object
+          required: [id, code, name]
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+            name:
+              type: string
+        borrower_nim:
+          type: string
+        borrower_name:
+          type: string
+        quantity:
+          type: integer
+        borrowed_at:
+          type: string
+          format: date-time
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: null selama pinjaman masih aktif
+        recorded_by:
+          type: string
+          description: Nama petugas pencatat
+    LoanResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Loan'
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
