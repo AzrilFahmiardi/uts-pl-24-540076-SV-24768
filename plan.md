@@ -31,3 +31,10 @@ serta stok dan kuota pulih (AC5).
 Halaman `/loans` berisi form pinjam, daftar pinjaman, tombol Kembalikan, dan pesan error dari server.
 **Selesai jika** `npm run build` di `frontend/` berhasil, dan lewat `docker compose up -d --build` petugas bisa
 meminjam, melihat penolakan pinjaman ke-4, dan mengembalikan alat dari browser.
+
+## Revisi setelah rencana selesai
+Enam langkah di atas digabung lewat PR #9. Setelah itu satu keputusan ditinjau ulang: PRD semula menaruh
+permintaan bersamaan untuk NIM yang sama di luar cakupan. Keputusan itu ditolak karena membuat AC1 bisa dilanggar.
+Perbaikannya masuk lewat branch `fix/loan-limit-race`, tes lebih dulu:
+1. `test(loan): pinjaman NIM yang sama harus bergiliran saat bersamaan` (merah: 201, bukan 409)
+2. `fix(loan): kunci per NIM agar batas pinjaman berlaku saat permintaan bersamaan` (hijau, beserta pembaruan dokumen)

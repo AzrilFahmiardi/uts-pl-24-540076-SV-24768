@@ -26,6 +26,7 @@ async function borrow() {
   } catch (e) {
     // Isian dibiarkan supaya petugas bisa memperbaikinya.
     if (e.response?.status === 422) errors.value = e.response.data.errors
+    else if (e.response?.status === 409) notice.value = e.response.data.message
     else throw e
   }
 }

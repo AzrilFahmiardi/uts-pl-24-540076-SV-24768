@@ -15,12 +15,12 @@ Satu **pinjaman** = satu NIM + satu jenis alat + jumlah unit (minimal 1). Pinjam
 - Tanggal jatuh tempo, denda, dan notifikasi.
 - Pengembalian sebagian, serta ubah atau hapus data pinjaman.
 - Validasi saat jumlah alat diturunkan di bawah jumlah yang sedang dipinjam.
-- Dua permintaan **bersamaan** untuk NIM yang sama pada alat berbeda (batas AC1 dijaga aplikasi, bukan database).
 
 ## Acceptance criteria
 - **AC1 (batas per mahasiswa).** Satu NIM maksimal punya **3 pinjaman aktif**. Yang dihitung baris pinjaman,
   bukan jumlah unit: 1 pinjaman berisi 5 unit dihitung 1. Permintaan ke-4 ditolak **422** pada field
-  `borrower_nim`, dan tidak ada data tersimpan.
+  `borrower_nim`, dan tidak ada data tersimpan. Batas ini berlaku juga bila permintaan datang **bersamaan**:
+  permintaan untuk NIM yang sama diproses bergiliran, dan yang tidak mendapat giliran dalam 3 detik ditolak **409**.
 - **AC2 (stok).** Stok tersedia = jumlah alat dikurangi total unit pada pinjaman aktif. Meminjam melebihi stok
   tersedia ditolak **422** pada field `quantity`. Meminjam tepat sebanyak stok tersedia diterima. Jumlah alat
   di data inventaris tidak berubah karena peminjaman.

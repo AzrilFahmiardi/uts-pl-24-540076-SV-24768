@@ -7,8 +7,10 @@ use App\Http\Requests\StoreLoanRequest;
 use App\Http\Resources\LoanResource;
 use App\Models\Equipment;
 use App\Models\Loan;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -28,14 +30,23 @@ class LoanController extends Controller
     {
         $data = $request->validated();
 
-        $loan = DB::transaction(function () use ($data, $request) {
-            // Baris alat dikunci supaya dua permintaan tidak memakai stok yang sama.
-            $equipment = Equipment::lockForUpdate()->findOrFail($data['equipment_id']);
+        // Kunci per NIM: batas 3 dihitung dari baris lain, jadi dua permintaan untuk NIM
+        // yang sama harus bergiliran. Huruf disamakan karena MySQL tidak membedakannya.
+        $nimLock = Cache::lock('loan-nim:'.sha1(mb_strtolower($data['borrower_nim'])), 10);
 
-            $this->ensureBorrowable($equipment, $data);
+        try {
+            // Transaksi dimulai setelah kunci didapat dan sudah commit sebelum kunci dilepas.
+            $loan = $nimLock->block(3, fn () => DB::transaction(function () use ($data, $request) {
+                // Baris alat dikunci supaya dua permintaan tidak memakai stok yang sama.
+                $equipment = Equipment::lockForUpdate()->findOrFail($data['equipment_id']);
 
-            return Loan::create([...$data, 'user_id' => $request->user()->id, 'borrowed_at' => now()]);
-        });
+                $this->ensureBorrowable($equipment, $data);
+
+                return Loan::create([...$data, 'user_id' => $request->user()->id, 'borrowed_at' => now()]);
+            }));
+        } catch (LockTimeoutException) {
+            return response()->json(['message' => 'Pinjaman lain untuk NIM ini sedang diproses. Coba lagi.'], 409);
+        }
 
         // NIM dan nama peminjam sengaja tidak ditulis ke log.
         Log::info('Mencatat pinjaman alat', [
