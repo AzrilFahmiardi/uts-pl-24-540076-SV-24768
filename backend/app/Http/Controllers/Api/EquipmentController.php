@@ -42,6 +42,10 @@ class EquipmentController extends Controller
 
     public function destroy(Request $request, Equipment $equipment): JsonResponse
     {
+        if ($equipment->loans()->exists()) {
+            return response()->json(['message' => 'Alat punya riwayat pinjaman sehingga tidak bisa dihapus.'], 409);
+        }
+
         $equipment->delete();
 
         $this->audit('equipment.deleted', 'menghapus data alat', $request->user()->id, $equipment);

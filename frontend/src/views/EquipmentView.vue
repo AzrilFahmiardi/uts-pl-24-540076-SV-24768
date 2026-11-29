@@ -7,6 +7,7 @@ const router = useRouter()
 const items = ref([])
 const errors = ref({})
 const editingId = ref(null)
+const deleteError = ref('')
 const conditions = ['baik', 'rusak ringan', 'rusak berat']
 const emptyForm = () => ({ name: '', code: '', category: '', condition: 'baik', quantity: 1 })
 const form = reactive(emptyForm())
@@ -48,7 +49,13 @@ function edit(item) {
 
 async function remove(item) {
   if (!confirm(`Hapus "${item.name}"?`)) return
-  await api.delete(`/equipment/${item.id}`)
+  deleteError.value = ''
+  try {
+    await api.delete(`/equipment/${item.id}`)
+  } catch (e) {
+    if (e.response?.status !== 409) throw e
+    deleteError.value = e.response.data.message
+  }
   await load()
 }
 
@@ -68,7 +75,10 @@ onMounted(load)
   <main class="wrap">
     <header class="bar">
       <h1>Inventaris Alat Lab</h1>
-      <button class="ghost" @click="logout">Keluar</button>
+      <nav class="actions">
+        <router-link to="/loans">Peminjaman alat</router-link>
+        <button class="ghost" @click="logout">Keluar</button>
+      </nav>
     </header>
 
     <section class="card">
@@ -105,6 +115,7 @@ onMounted(load)
 
     <section class="card">
       <h2>Daftar alat</h2>
+      <p v-if="deleteError" class="error" role="alert">{{ deleteError }}</p>
       <table>
         <thead>
           <tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Kondisi</th><th>Jumlah</th><th></th></tr>
