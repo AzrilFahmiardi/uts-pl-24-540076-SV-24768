@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreLoanRequest;
+use App\Http\Resources\LoanResource;
+use App\Models\Equipment;
+use App\Models\Loan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+class LoanController extends Controller
+{
+    public function index()
+    {
+        return LoanResource::collection(
+            Loan::with(['equipment', 'recorder'])->latest('borrowed_at')->latest('id')->get()
+        );
+    }
+
+    public function store(StoreLoanRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $loan = DB::transaction(function () use ($data, $request) {
+            // Baris alat dikunci supaya dua permintaan tidak memakai stok yang sama.
+            $equipment = Equipment::lockForUpdate()->findOrFail($data['equipment_id']);
+
+            $this->ensureBorrowable($equipment, $data);
+
+            return Loan::create([...$data, 'user_id' => $request->user()->id, 'borrowed_at' => now()]);
+        });
+
+        // NIM dan nama peminjam sengaja tidak ditulis ke log.
+        Log::info('Mencatat pinjaman alat', [
+            'event' => 'loan.created',
+            'user_id' => $request->user()->id,
+            'action' => 'mencatat pinjaman alat',
+            'loan_id' => $loan->id,
+            'equipment_id' => $loan->equipment_id,
+        ]);
+
+        return (new LoanResource($loan))->response()->setStatusCode(201);
+    }
+
+    private function ensureBorrowable(Equipment $equipment, array $data): void
+    {
+        if ($equipment->condition === 'rusak berat') {
+            $this->reject('equipment_id', 'Alat rusak berat tidak bisa dipinjam.');
+        }
+
+        $alreadyBorrowing = $equipment->loans()->active()
+            ->where('borrower_nim', $data['borrower_nim'])
+            ->exists();
+
+        if ($alreadyBorrowing) {
+            $this->reject('equipment_id', 'NIM ini masih meminjam alat tersebut.');
+        }
+
+        $available = $equipment->quantity - (int) $equipment->loans()->active()->sum('quantity');
+
+        if ($data['quantity'] > $available) {
+            $this->reject('quantity', 'Jumlah melebihi stok tersedia ('.max($available, 0).' unit).');
+        }
+    }
+
+    private function reject(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}
