@@ -12,4 +12,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('equipment', EquipmentController::class);
     Route::get('/loans', [LoanController::class, 'index']);
     Route::post('/loans', [LoanController::class, 'store']);
+    Route::patch('/loans/{loan}/return', [LoanController::class, 'markReturned']);
 });

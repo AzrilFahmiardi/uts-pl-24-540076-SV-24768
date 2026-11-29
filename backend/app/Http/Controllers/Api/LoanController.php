@@ -8,6 +8,7 @@ use App\Http\Resources\LoanResource;
 use App\Models\Equipment;
 use App\Models\Loan;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,26 @@ class LoanController extends Controller
         ]);
 
         return (new LoanResource($loan))->response()->setStatusCode(201);
+    }
+
+    public function markReturned(Request $request, Loan $loan): LoanResource|JsonResponse
+    {
+        // Satu UPDATE bersyarat: dari dua permintaan bersamaan hanya satu yang berhasil.
+        $updated = Loan::active()->whereKey($loan->id)->update(['returned_at' => now()]);
+
+        if ($updated === 0) {
+            return response()->json(['message' => 'Pinjaman ini sudah dikembalikan.'], 409);
+        }
+
+        Log::info('Menerima pengembalian alat', [
+            'event' => 'loan.returned',
+            'user_id' => $request->user()->id,
+            'action' => 'menerima pengembalian alat',
+            'loan_id' => $loan->id,
+            'equipment_id' => $loan->equipment_id,
+        ]);
+
+        return new LoanResource($loan->refresh());
     }
 
     private function ensureBorrowable(Equipment $equipment, array $data): void
