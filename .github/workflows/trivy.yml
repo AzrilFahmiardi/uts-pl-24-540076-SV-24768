@@ -1,0 +1,62 @@
+name: Trivy
+
+# Berjalan setiap push dan setiap Senin 03:00 UTC. Jadwal mingguan penting: celah baru bisa terbit
+# kapan saja walaupun tidak ada kode yang berubah.
+on:
+  push:
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Trivy dijalankan dari image yang dikunci dengan digest (bukan lewat action pihak ketiga), dan
+  # versinya sama dengan yang dipakai di laptop saat audit.
+  TRIVY_IMAGE: aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+
+jobs:
+  scan-repo:
+    name: trivy-repo
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout v4.3.1, dikunci dengan SHA commit
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Pindai dependensi, rahasia, dan konfigurasi (Dockerfile)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE" fs \
+            --scanners vuln,secret,misconfig \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1 \
+            /src
+
+  scan-image:
+    name: trivy-image-${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Build image ${{ matrix.service }}
+        run: docker build --build-arg VITE_API_URL=/api -t "scan-${{ matrix.service }}" "./${{ matrix.service }}"
+
+      # Disimpan ke berkas supaya Trivy tidak butuh akses ke docker.sock.
+      - name: Simpan image sebagai tar
+        run: docker save "scan-${{ matrix.service }}" -o "$RUNNER_TEMP/image.tar"
+
+      - name: Pindai image
+        run: |
+          docker run --rm -v "$RUNNER_TEMP:/work:ro" "$TRIVY_IMAGE" image \
+            --input /work/image.tar \
+            --scanners vuln,secret \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1
