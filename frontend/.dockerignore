@@ -1,8 +1,25 @@
+# Riwayat dan rahasia
+.git
+.gitignore
+.env*
+*.pem
+*.key
+
+# Dependensi dan hasil build dibuat ulang di dalam image
 node_modules
 dist
-.git
-.env
-.env.*
-!.env.example
+
+# Berkas pengujian
+tests
+coverage
+**/*.test.*
+**/*.spec.*
+
+# Editor dan dokumen
+.vscode
+.idea
+README.md
+
+# Berkas build itu sendiri
 Dockerfile
 .dockerignore
