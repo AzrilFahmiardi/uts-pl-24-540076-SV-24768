@@ -1,8 +1,15 @@
 # Dokumen soal & catatan lokal (tidak ikut di-commit)
 SOAL.md
 
-# Rahasia
+# Rahasia: semua varian .env kecuali contohnya, kunci, dan sertifikat
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
 
 # Dependensi & artefak
 node_modules/

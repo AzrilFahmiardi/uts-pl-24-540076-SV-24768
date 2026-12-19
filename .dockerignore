@@ -1,0 +1,12 @@
+# Berjaga-jaga bila ada yang membangun image dengan konteks akar repo.
+.git
+.env*
+**/.env*
+node_modules
+**/node_modules
+**/vendor
+**/tests
+**/phpunit.xml
+*.pem
+*.key
+SOAL.md

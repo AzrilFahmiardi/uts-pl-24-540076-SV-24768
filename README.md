@@ -15,7 +15,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 - Aplikasi: http://localhost:8080
-- API langsung: http://localhost:8000/api
+- API: http://localhost:8080/api (lewat frontend; backend tidak membuka port ke host)
 
 Login awal memakai `ADMIN_EMAIL` dan `ADMIN_PASSWORD` dari `.env`.
 

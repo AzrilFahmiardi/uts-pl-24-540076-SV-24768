@@ -16,7 +16,9 @@ async function submit() {
     localStorage.setItem('token', data.token)
     router.push({ name: 'equipment' })
   } catch (e) {
-    error.value = e.response?.data?.message ?? 'Tidak dapat terhubung ke server.'
+    error.value = e.response?.status === 429
+      ? 'Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.'
+      : (e.response?.data?.message ?? 'Tidak dapat terhubung ke server.')
   } finally {
     loading.value = false
   }

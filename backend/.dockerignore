@@ -1,15 +1,37 @@
+# Riwayat dan rahasia
 .git
-.env
-.env.*
-!.env.example
+.gitignore
+.gitattributes
+.env*
+*.pem
+*.key
+auth.json
+
+# Dependensi dipasang ulang di dalam image
 vendor
 node_modules
+
+# Berkas pengujian tidak perlu ada di image produksi
 tests
+phpunit.xml
+.phpunit.result.cache
+.phpunit.cache
+
+# Artefak lokal (log, cache, basis data SQLite) dan cache hasil discover milik laptop
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
 database/*.sqlite
-.phpunit.result.cache
+
+# Editor dan dokumen
+.editorconfig
+.idea
+.vscode
+README.md
+
+# Berkas build itu sendiri
 Dockerfile
 .dockerignore
