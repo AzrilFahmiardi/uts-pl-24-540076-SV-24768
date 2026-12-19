@@ -5,15 +5,25 @@ namespace Database\Seeders;
 use App\Models\Equipment;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'admin@example.com')],
-            ['name' => 'Admin Lab', 'password' => env('ADMIN_PASSWORD', 'password')]
-        );
+        // Tanpa nilai bawaan: password yang tertulis di kode berarti diketahui semua orang.
+        $email = env('ADMIN_EMAIL');
+        $password = env('ADMIN_PASSWORD');
+
+        if (blank($email) || blank($password)) {
+            throw new RuntimeException('ADMIN_EMAIL dan ADMIN_PASSWORD wajib diisi (lihat .env.example).');
+        }
+
+        if (strlen($password) < 12) {
+            throw new RuntimeException('ADMIN_PASSWORD minimal 12 karakter.');
+        }
+
+        User::updateOrCreate(['email' => $email], ['name' => 'Admin Lab', 'password' => $password]);
 
         if (Equipment::count() === 0) {
             Equipment::create(['name' => 'Oscilloscope', 'code' => 'ALT-0001', 'category' => 'Elektronika', 'condition' => 'baik', 'quantity' => 3]);
