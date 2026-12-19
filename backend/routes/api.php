@@ -5,7 +5,8 @@ use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\LoanController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
+// Batas percobaan: tanpa ini password admin bisa ditebak tanpa henti.
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
