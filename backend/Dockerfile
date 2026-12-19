@@ -1,6 +1,10 @@
 # Image dikunci dengan digest: tag bisa dipindah penerbitnya, digest tidak.
 # Varian alpine (kecil, tanpa paket yang tidak dipakai).
-FROM dunglas/frankenphp:1.10-php8.3-alpine@sha256:fbff137ebcfb63c4339c9f5fb7174eaba1c8babfa17326b5518402f3154c8610
+FROM dunglas/frankenphp:1.14.2-php8.3-alpine@sha256:d30cba75fe7e66b0e8b69c7b3b73b72d97d109f89a3bd4ba9ddcedac9a54e487
+
+# Digest membekukan image, sedangkan tambalan keamanan Alpine terus terbit. Karena itu paket OS
+# dinaikkan ke versi terbaru; celah yang belum ada tambalannya tidak bisa diperbaiki dari sini.
+RUN apk upgrade --no-cache
 
 RUN install-php-extensions pdo_mysql pcntl opcache zip
 
