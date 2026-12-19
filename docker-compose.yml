@@ -35,7 +35,7 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY}
-      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+      APP_URL: http://localhost:${FRONTEND_PORT:-8080}
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: 3306
@@ -50,8 +50,9 @@ services:
     dns_opt:
       - timeout:1
       - attempts:1
-    ports:
-      - "${BACKEND_PORT:-8000}:8000"
+    # Tanpa ports: backend hanya bisa dijangkau lewat jaringan Docker (Nginx di frontend dan Prometheus).
+    # Dulu port 8000 dibuka ke host; akibatnya /metrics ikut terbuka karena lalu lintas dari host
+    # terlihat berasal dari alamat privat dan lolos filter private_ranges di Caddyfile.
     healthcheck:
       # /health benar-benar memeriksa database dan cache (503 jika salah satunya gagal)
       test: ["CMD-SHELL", "wget -qO- http://localhost:8000/health >/dev/null || exit 1"]
@@ -69,6 +70,7 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    # Satu-satunya port aplikasi yang dibuka ke luar: pintu masuk pengguna (UI dan /api diteruskan ke backend).
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
     logging: *default-logging
@@ -86,6 +88,8 @@ services:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
+    # Hanya loopback: UI Prometheus tidak punya login, jadi tidak boleh terlihat dari jaringan lain.
+    # Dipertahankan agar halaman /targets dan /alerts bisa dibuka dari laptop (bukti Tugas 7).
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
@@ -106,6 +110,7 @@ services:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    # Hanya loopback: dashboard dibuka dari laptop saja (login tetap dengan password dari .env).
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     depends_on:
