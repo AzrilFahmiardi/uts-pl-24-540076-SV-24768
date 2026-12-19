@@ -97,6 +97,14 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    /*
+    | Akun admin awal (dipakai DatabaseSeeder). Sengaja tanpa nilai bawaan.
+    */
+    'admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [

@@ -12,8 +12,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Tanpa nilai bawaan: password yang tertulis di kode berarti diketahui semua orang.
-        $email = env('ADMIN_EMAIL');
-        $password = env('ADMIN_PASSWORD');
+        $email = config('app.admin.email');
+        $password = config('app.admin.password');
 
         if (blank($email) || blank($password)) {
             throw new RuntimeException('ADMIN_EMAIL dan ADMIN_PASSWORD wajib diisi (lihat .env.example).');
