@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token berlaku 8 jam (480 menit) secara bawaan; null berarti tidak pernah kedaluwarsa.
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 480),
 
     /*
     |--------------------------------------------------------------------------
