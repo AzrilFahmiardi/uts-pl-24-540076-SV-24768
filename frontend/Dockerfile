@@ -22,6 +22,7 @@ RUN apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module
     && apk add --no-cache --upgrade 'nginx>=1.30.7-r0' \
     && apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build --chown=nginx:nginx /home/node/app/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 8080
